@@ -1,0 +1,42 @@
+{
+  "browser": {
+    "workflow": "sqlite-http",
+    "currency": "CNY",
+    "paidCents": 30400,
+    "refundCents": 7900,
+    "availableCents": 22500,
+    "reconcileDifferenceCents": 100,
+    "checks": [
+      "order picker",
+      "line selection",
+      "request reuse",
+      "callback success",
+      "duplicate callback",
+      "server rejected overlapping quantity",
+      "late processing",
+      "amount mismatch & correction",
+      "mismatch blocks same-order refund",
+      "failed reservation release",
+      "reload persistence",
+      "reset"
+    ],
+    "widths": [
+      1440,
+      390,
+      320
+    ]
+  },
+  "processRestart": {
+    "exercisedProductionEntrypoint": true,
+    "restartedNodeProcess": true,
+    "restoredSession": true,
+    "providerCallbackReplayed": true,
+    "originalRequestReplayed": true,
+    "separateDemoSessionUnaffected": true,
+    "fixturePaidCents": 30400,
+    "bookCents": 7900,
+    "availableCents": 22500,
+    "differenceCents": 0
+  },
+  "automatedChecks": "npm test"
+}

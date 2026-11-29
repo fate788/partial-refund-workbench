@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#192138">
+  <meta name="description" content="订单部分退款工作台。按商品处理部分退款，回放渠道通知并核对退款金额。">
+  <title>订单部分退款工作台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#order">跳到订单</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><strong>退款工作台</strong><span>交易售后</span></div>
+      </div>
+      <nav aria-label="工作台导航">
+        <a href="#order"><span aria-hidden="true" class="nav-icon order-icon"></span>订单与退款</a>
+        <a href="#gateway"><span aria-hidden="true" class="nav-icon gateway-icon"></span>渠道回调</a>
+        <a href="#reconciliation"><span aria-hidden="true" class="nav-icon recon-icon"></span>退款核对</a>
+        <a href="#events"><span aria-hidden="true" class="nav-icon event-icon"></span>操作日志</a>
+      </nav>
+      <span class="mode" id="mode-label">演练环境</span>
+    </aside>
+    <main class="workspace">
+      <header class="workspace-head">
+        <div>
+          <h1>订单部分退款</h1>
+          <p>按商品退款，跟进渠道结果，核对每一分的去向。</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" id="reset-session" class="ghost">重置演练</button>
+          <button type="button" id="scenario-button" class="quick">填入退款样例 <span aria-hidden="true">↗</span></button>
+        </div>
+      </header>
+      <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+      <section class="order-header" id="order" aria-labelledby="order-title">
+        <div>
+          <h2 id="order-title">当前订单 <span id="order-id" class="order-number"></span></h2>
+          <p id="order-meta">正在加载订单</p>
+        </div>
+        <div class="order-choice">
+          <label class="sr-only" for="order-select">选择订单</label>
+          <select id="order-select"></select>
+          <button id="order-picker-toggle" type="button" aria-expanded="false" aria-controls="order-picker-options" hidden>选择订单</button>
+          <div class="order-options" id="order-picker-options" hidden></div>
+        </div>
+      </section>
+      <section class="metrics" aria-label="订单退款金额">
+        <div class="metric"><span>订单实付</span><strong id="metric-paid">—</strong></div>
+        <div class="metric"><span>成功退款</span><strong id="metric-settled">—</strong></div>
+        <div class="metric pending"><span>处理中占用</span><strong id="metric-reserved">—</strong></div>
+        <div class="metric available"><span>当前可退</span><strong id="metric-available">—</strong></div>
+      </section>
+      <div class="work-grid">
+        <div class="work-main">
+          <section class="panel application" aria-labelledby="refund-title">
+            <header class="panel-head">
+              <div><h2 id="refund-title">发起部分退款</h2><p>选择要退的商品数量，金额按成交单价计算。</p></div>
+            </header>
+            <form id="refund-form">
+              <div class="table-frame">
+                <table class="item-table">
+                  <thead><tr><th scope="col">商品</th><th scope="col">已购</th><th scope="col">可退</th><th scope="col">成交单价</th><th scope="col">退款数量</th></tr></thead>
+                  <tbody id="order-lines"></tbody>
+                </table>
+              </div>
+              <div class="request-detail">
+                <label class="field" for="refund-reason">退款原因<input id="refund-reason" maxlength="100" autocomplete="off" placeholder="例如 客户退回一件商品" required></label>
+                <label class="field" for="request-key">请求编号<input id="request-key" maxlength="80" autocomplete="off" spellcheck="false"></label>
+              </div>
+              <div class="form-end">
+                <div class="refund-total"><span>本次合计</span><strong id="requested-total">¥0.00</strong></div>
+                <div class="form-actions">
+                  <button type="button" class="ghost" id="repeat-request" disabled>重试上次申请</button>
+                  <button type="submit" class="primary" id="submit-refund" disabled>提交退款申请</button>
+                </div>
+              </div>
+            </form>
+          </section>
+          <section class="panel reconcile" id="reconciliation" aria-labelledby="reconcile-title">
+            <header class="panel-head horizontal">
+              <div><h2 id="reconcile-title">退款核对</h2><p>比对本地账与模拟渠道成功通知，并定位差额。</p></div>
+              <button type="button" class="ghost action" id="reconcile-button">开始核对</button>
+            </header>
+            <div id="reconcile-result" role="region" aria-label="退款核对结果"><p class="empty">核对后查看金额差异与相关退款单。</p></div>
+          </section>
+        </div>
+        <div class="work-side">
+          <section class="panel records" aria-labelledby="records-title">
+            <header class="panel-head compact"><h2 id="records-title">退款记录</h2></header>
+            <div id="refund-list"><p class="empty">当前订单还没有退款。</p></div>
+          </section>
+          <section class="panel gateway" id="gateway" aria-labelledby="gateway-title">
+            <header class="panel-head"><h2 id="gateway-title">渠道回调</h2><p>发送模拟退款通知，观察状态和余额变化。</p></header>
+            <p id="gateway-empty" class="empty">先提交一笔退款，再从退款记录选择。</p>
+            <div id="gateway-console" hidden>
+              <div class="gateway-summary">
+                <div><span>退款单</span><strong id="active-refund"></strong></div>
+                <div><span>退款金额</span><strong id="active-amount"></strong></div>
+                <div><span>本地状态</span><strong id="active-status"></strong></div>
+              </div>
+              <label class="field" for="callback-amount">渠道通知金额（元）<input id="callback-amount" inputmode="decimal" autocomplete="off" placeholder="留空使用退款金额"></label>
+              <div class="callback-actions">
+                <button type="button" class="ghost" data-callback="PROCESSING">处理中</button>
+                <button type="button" class="primary" data-callback="SUCCEEDED">退款成功</button>
+                <button type="button" class="ghost negative" data-callback="FAILED">退款失败</button>
+              </div>
+              <div class="retry-actions">
+                <button type="button" class="text-button" id="repeat-callback" disabled>重发上次通知</button>
+                <button type="button" class="text-button" id="out-of-order" disabled>发送迟到的处理中通知</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <section class="panel events" id="events" aria-labelledby="events-title">
+        <header class="panel-head"><h2 id="events-title">操作日志</h2><p>查看申请、回调与去重处理的结果。</p></header>
+        <div id="event-log"><p class="empty">暂无操作记录。</p></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <form method="dialog">
+      <h2 id="reset-title">重置当前演练？</h2>
+      <p>本次会话的退款申请和回调记录将清空，样例订单恢复到初始状态。</p>
+      <div class="dialog-actions">
+        <button type="submit" class="ghost" value="cancel">继续演练</button>
+        <button type="button" id="reset-confirm" class="primary">确认重置</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

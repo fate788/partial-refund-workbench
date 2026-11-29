@@ -1,0 +1,13 @@
+{
+  "name": "partial-refund-workbench",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "订单部分退款 · 商品级退款、回调回放和金额核对",
+  "engines": { "node": ">=22.16.0" },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build:preview": "node build-preview.mjs"
+  }
+}
